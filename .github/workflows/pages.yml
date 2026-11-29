@@ -1,0 +1,34 @@
+# Publishes SIC (the web edition) to GitHub Pages whenever site.zip changes.
+name: Publish SIC
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the site
+        run: |
+          mkdir site
+          unzip -q site.zip -d site
+          if [ -f SIC-User-Manual.pdf ]; then cp SIC-User-Manual.pdf site/; fi
+          test -f site/index.html
+          ls site | head -30
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
