@@ -1,0 +1,11 @@
+# Sics relay (Cloudflare Worker) for SIC. Deployed by .github/workflows/deploy-relay.yml on every change in relay/.
+# The Gemini key is NOT here: it stays a Cloudflare secret (GEMINI_API_KEY) and a deploy never touches it.
+name = "sics-gemini-relay"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+keep_vars = true          # keep any plain variables set in the Cloudflare dashboard (GEMINI_MODEL, GEMINI_FALLBACK, TTS_MODEL)
+
+# Sics's natural voices (Workers AI, Deepgram Aura)
+[ai]
+binding = "AI"

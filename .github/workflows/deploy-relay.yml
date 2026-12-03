@@ -1,0 +1,46 @@
+# Deploys the Sics relay (relay/) to Cloudflare whenever it changes, then checks it.
+# One-time setup: repo Settings > Secrets and variables > Actions > New repository secret:
+#   CLOUDFLARE_API_TOKEN  (a Cloudflare API token from the "Edit Cloudflare Workers" template)
+#   CLOUDFLARE_ACCOUNT_ID (the long ID in the Cloudflare dashboard's address bar)
+name: Deploy Sics relay
+on:
+  push:
+    branches: [main]
+    paths: ['relay/**', '.github/workflows/deploy-relay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: relay
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cloudflare secrets present?
+        id: keys
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::warning::Not deployed: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions), then run this workflow again."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to Cloudflare
+        if: steps.keys.outputs.ready == 'yes'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: relay
+          command: deploy
+      - name: Check the relay
+        if: steps.keys.outputs.ready == 'yes'
+        run: |
+          sleep 8
+          echo "== /ping"; curl -sS --max-time 20 https://sics-gemini-relay.clebedzinski.workers.dev/ping; echo
+          echo "== /test"; curl -sS --max-time 150 https://sics-gemini-relay.clebedzinski.workers.dev/test | sed -e 's/<[^>]*>//g' | grep -E "relay v|^ *[0-9]\.|->|OFF|failed" | head -40
