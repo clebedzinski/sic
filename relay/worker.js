@@ -29,7 +29,8 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, X-SIC-Install, X-SIC-App',
   'Access-Control-Expose-Headers': 'X-SIC-Relay',
   'Access-Control-Max-Age': '86400',
-  'X-SIC-Relay': '7'
+  'X-SIC-Relay': '7',
+  'Cache-Control': 'no-store'          // never cached: an app WebView that prefers its cache once kept serving an old relay's /ping
 };
 function json(obj, status) {
   return new Response(JSON.stringify(obj), { status: status || 200, headers: { 'Content-Type': 'application/json', ...CORS } });
