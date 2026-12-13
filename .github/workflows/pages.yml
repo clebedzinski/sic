@@ -1,4 +1,4 @@
-# Publishes SIC (the web edition) to GitHub Pages whenever site.zip changes.
+# Publishes SIC (the web edition) to GitHub Pages on every push: built from src/ by tools/make_site.py (no site.zip any more).
 name: Publish SIC
 on:
   push:
@@ -19,12 +19,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack the site
+      - name: Build the site from the source (src/app + src/web + src/anim)
         run: |
-          mkdir site
-          unzip -q site.zip -d site
-          if [ -f SIC-User-Manual.pdf ]; then cp SIC-User-Manual.pdf site/; fi
-          test -f site/index.html
+          python3 tools/make_site.py
+          if [ -f SIC-User-Manual.pdf ]; then cp SIC-User-Manual.pdf out/site/; fi
+          test -f out/site/index.html
+          mkdir -p site && cp -a out/site/. site/
           ls site | head -30
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

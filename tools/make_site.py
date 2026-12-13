@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the web edition (GitHub Pages) from the app's own files.
 
-  python3 tools/make_site.py            -> out/site/ and site.zip (the Publish SIC workflow unpacks site.zip)
+  python3 tools/make_site.py            -> out/site/ (the Publish SIC workflow runs this on every push; --zip also writes out/site.zip)
 
 src/app/   the app's web files, exactly as they go into the APK's assets (index.html, sic/, vendor/, manual/)
 src/web/   what only the web edition has: icons/, manifest.webmanifest, sic-pwa.js, the service worker template (sw.js)
@@ -71,13 +71,14 @@ def main():
         for f in sorted(os.listdir(ANIM)): ah.update(f.encode()); ah.update(str(os.path.getsize(os.path.join(ANIM, f))).encode())
     tpl = re.sub(r"var ANIM = '[^']*';", "var ANIM = 'sic-anim-%s';" % ah.hexdigest()[:10], tpl)
     open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8').write(tpl)
-    z = os.path.join(ROOT, 'site.zip')
-    with zipfile.ZipFile(z + '.part', 'w', zipfile.ZIP_DEFLATED) as zf:
-        for dp, dn, fn in os.walk(OUT):
-            for f in fn:
-                full = os.path.join(dp, f); zf.write(full, os.path.relpath(full, OUT))
-    os.replace(z + '.part', z)
-    print('web edition %s: %d files stored up front, site.zip %.1f MB' % (ver, len(files), os.path.getsize(z) / 1e6))
+    if '--zip' in sys.argv:                                                                 # (a zip to hand over; the site itself is built in the workflow now)
+        z = os.path.join(ROOT, 'out', 'site.zip')
+        with zipfile.ZipFile(z + '.part', 'w', zipfile.ZIP_DEFLATED) as zf:
+            for dp, dn, fn in os.walk(OUT):
+                for f in fn:
+                    full = os.path.join(dp, f); zf.write(full, os.path.relpath(full, OUT))
+        os.replace(z + '.part', z)
+    print('web edition %s: %d files stored up front, out/site' % (ver, len(files)))
 
 if __name__ == '__main__':
     main()
