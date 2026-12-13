@@ -15,6 +15,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'animations'), os.path.join(ROOT, 'src', 'anim')
 FORCE = '--force' in sys.argv
+INDEX_ONLY = '--index-only' in sys.argv   # just (re)write index.json / index.js for the clips already made
 
 def kind(t):
     t = (t or '').lower()
@@ -48,6 +49,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     idx = {}
     files = sorted(m['files'], key=lambda e: bool(e.get('is_mirror')))   # (mirrors last)
+    if '--reverse' in sys.argv: files = files[::-1]                       # (a second worker from the other end)
     for n, e in enumerate(files):
         src = os.path.join(SRC, e['file'])
         cw, ch = map(int, e['canvas'].split('x'))
@@ -56,20 +58,23 @@ def main():
         name = os.path.basename(e['file'])
         still = name.endswith('.png') or 'still' in name or e.get('frames') == 1
         dst = os.path.join(OUT, name.rsplit('.', 1)[0] + ('.webp' if still else '.avif'))
-        if FORCE or not os.path.exists(dst):
+        if INDEX_ONLY and not os.path.exists(dst): continue
+        if not INDEX_ONLY and (FORCE or not os.path.exists(dst)):
             fr = frames(src, scale)
             if still or len(fr) == 1: fr[0].save(dst, format='WEBP', quality=82, alpha_quality=90, method=5)
             else: avif(fr, dst, 0 if k == 'loop' else 1)
             if k == 'loop' and len(fr) > 1: fr[0].save(dst.replace('.avif', '-still.webp'), format='WEBP', quality=80, alpha_quality=90, method=5)
             print('%3d/%d %-40s %6d KB' % (n + 1, len(files), os.path.basename(dst), os.path.getsize(dst) // 1000), flush=True)
         w, h = round(cw * scale), round(ch * scale); w += w % 2; h += h % 2
+        if not os.path.exists(dst): continue                               # (the other worker hasn't got there)
         rid = e['id'] + ('-l' if e.get('is_mirror') else '')
         idx[rid] = {'f': os.path.basename(dst), 't': 'still' if still else k, 'ms': round(float(e.get('length_s') or 0) * 1000), 'w': w, 'h': h,
                     'stage': cw == 960, 'splash': cw == 780}
-        if k == 'loop' and not still: idx[rid]['s'] = os.path.basename(dst).replace('.avif', '-still.webp')
+        if k == 'loop' and not still and os.path.exists(dst.replace('.avif', '-still.webp')): idx[rid]['s'] = os.path.basename(dst).replace('.avif', '-still.webp')
     for rid, v in idx.items():
         v['l'] = rid + '-l' if not rid.endswith('-l') and (rid + '-l') in idx else ''
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), separators=(',', ':'), sort_keys=True)
+    open(os.path.join(OUT, 'index.js'), 'w').write('/* Sics\'s clips (tools/anim_build.py). */\nwindow.SIC_ANIM = ' + json.dumps(idx, separators=(',', ':'), sort_keys=True) + ';\n')
     tot = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
     print('done: %d clips, %.1f MB' % (len(idx), tot / 1e6))
 

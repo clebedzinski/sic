@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var SIC = window.SIC = window.SIC || {};
-  SIC.version = '0.27.1';
+  SIC.version = '0.28.0';
   SIC.copyright = '\u00a9 2026 Corey Lebedzinski ("SicksStars"). All rights reserved.';   // v0.15.0: shown in Settings > About & help, the manual and the web edition. Change it here.
   SIC.tiktok = 'https://www.tiktok.com/@sicksstars';
 

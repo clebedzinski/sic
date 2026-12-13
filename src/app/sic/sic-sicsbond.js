@@ -51,9 +51,14 @@
     if (seen < 0) { SIC.cfg.set('bondSeen', L.i); return false; }                     // the first run only learns where you already are
     if (L.i <= seen) return false;
     SIC.cfg.set('bondSeen', L.i);
-    if (SIC.sicsMood) { SIC.sicsMood.fireworks(2400); }
-    if (SIC.rig && SIC.rig.on()) SIC.rig.face('love', 4500);
-    if (SIC.haptic) SIC.haptic('milestone');
+    if (SIC.clips && SIC.clips.on() && SIC.clips.event(L.id === 'iron' ? 'levelUpIron' : L.id === 'teammate' ? 'levelUpTeam' : 'levelUp', { urgent: true, gap: 1 })) {   // 0.28.0: his level-up clip
+      if (SIC.sicsMood) SIC.sicsMood.fireworks(2400);
+      if (navigator.vibrate) try { navigator.vibrate([30, 60, 30]); } catch (e) {}
+    } else {
+      if (SIC.sicsMood) { SIC.sicsMood.fireworks(2400); }
+      if (SIC.rig && SIC.rig.on()) SIC.rig.face('love', 4500);
+      if (SIC.haptic) SIC.haptic('milestone');
+    }
     setTimeout(function () { if (SIC.quip) SIC.quip(LEVEL_LINES[L.id] || ('Bond: ' + L.name + '.')); }, 600);
     unlockCheck();
     return true;
@@ -126,24 +131,45 @@
     try { if (SIC.coach && SIC.coach.dock) { MEET.away = true; SIC.coach.dock(false); } } catch (e) {}   // he is in the window: the floating one steps out meanwhile
     var body = m.querySelector('[data-body]'), cv = body.querySelector('[data-meet]');
     function say(t) { var p = body.querySelector('[data-meetsay]'); if (p) p.textContent = t; }
+    var CL = SIC.clips && SIC.clips.ready() ? clipMeet(body, cv) : null;              // 0.28.0: his clips: on a turntable, real reactions
     function poke() {
       MEET.pokes++; MEET.face = pick(['surprised', 'angry', 'wink', 'happy', 'dizzy', 'love', 'smug', 'glitch']); MEET.faceUntil = performance.now() + 1600;
+      if (CL) CL.once('meet-poke-react-' + (((MEET.pokes - 1) % 5) + 1));
       say(pick(POKE).replace('{n}', MEET.pokes)); if (SIC.haptic) SIC.haptic('tick');
       var st = body.querySelector('.sic-meet-stage'); if (st) { st.classList.remove('hop'); void st.offsetWidth; st.classList.add('hop'); }
     }
-    cv.addEventListener('click', poke);
+    (CL ? CL.box : cv).addEventListener('click', poke);
     body.querySelector('[data-meetpoke]').addEventListener('click', poke);
-    body.querySelector('[data-meetspin]').addEventListener('click', function () { var st = body.querySelector('.sic-meet-stage'); st.classList.remove('spin'); void st.offsetWidth; st.classList.add('spin'); MEET.face = 'dizzy'; MEET.faceUntil = performance.now() + 1900; say('Wheee. I mean: rotation complete.'); });
+    if (CL) { var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'sic-chip'; pb.setAttribute('data-meetpose', ''); pb.innerHTML = '<i class="fa-solid fa-star"></i> Pose';
+      body.querySelector('[data-meetpoke]').parentNode.appendChild(pb);
+      pb.addEventListener('click', function () { CL.once(pick(['meet-pose-a', 'meet-pose-b', 'meet-pose-c'])); say(pick(['Hold on. Lighting.', 'Get my good side. They\'re all my good side.', 'Front double bicep. You\'re welcome.'])); }); }
+    body.querySelector('[data-meetspin]').addEventListener('click', function () { if (CL && CL.once('meet-spin')) { MEET.face = 'dizzy'; say(pick(['Whoa.', 'Again! No. Not again.', 'The room is spinning. Is the room spinning?'])); return; } var st = body.querySelector('.sic-meet-stage'); st.classList.remove('spin'); void st.offsetWidth; st.classList.add('spin'); MEET.face = 'dizzy'; MEET.faceUntil = performance.now() + 1900; say('Wheee. I mean: rotation complete.'); });
     body.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-gear]') : null; if (!b) return;
       var id = b.getAttribute('data-gear'), u = unlocks().filter(function (x) { return x.id === id; })[0];
       if (!u || !u.has) { say(u ? 'Not yet. ' + u.need + '.' : ''); return; }
       var w = wearing(), i = w.indexOf(id); if (i >= 0) w.splice(i, 1); else w.push(id); setWear(w);
+      if (CL) CL.once('gear-' + id + (i < 0 ? '-on' : '-off'));
       b.classList.toggle('on', i < 0); var sm = b.querySelector('small'); if (sm) sm.textContent = i < 0 ? 'Wearing' : 'In the drawer';
       say(i < 0 ? pick(['Looking sharp.', 'Better.', 'I feel faster already.']) : pick(['Back in the drawer.', 'Fine. Minimalist.', 'Noted.']));
     });
-    drawMeet(cv);
+    if (!CL) drawMeet(cv);
     return m;
+  }
+  // Meet Sics with his clips: the turntable, and a one-shot now and then (poke, spin, pose, gear on / off)
+  function clipMeet(body, cv) {
+    var st = body.querySelector('.sic-meet-stage'), box = document.createElement('div'), img = document.createElement('img'), W = 190, H = 230, T = 0;
+    box.className = 'sic-meet-clip'; box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'Sics. Tap to poke him.'); img.alt = ''; img.draggable = false;
+    box.appendChild(img); st.replaceChild(box, cv);
+    function base() { SIC.clips.picture(img, 'meet-turntable', W, H); }
+    function once(id) {
+      var m = document.getElementById('sicMeet'); if (!m || m.classList.contains('hidden')) return false;
+      clearTimeout(T); if (!SIC.clips.picture(img, id, W, H)) return false;
+      T = setTimeout(function () { var m2 = document.getElementById('sicMeet'); if (m2 && !m2.classList.contains('hidden')) base(); }, (SIC.clips.ms(id) || 1500) + 120);
+      return true;
+    }
+    base();
+    return { once: once, box: box, img: img };
   }
   function drawMeet(cv) {
     cancelAnimationFrame(MEET.raf);

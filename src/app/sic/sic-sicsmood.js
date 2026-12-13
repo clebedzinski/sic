@@ -29,7 +29,7 @@
   var TONE = { happy: 'sounding pleased', proud: 'warm and proud', smug: 'a little smug', worried: 'concerned and gentle', sleepy: 'sleepy and slow', surprised: 'genuinely surprised',
     love: 'delighted', angry: 'stern and clipped', sad: 'quiet and a bit down', wink: 'playful', dizzy: 'dazed', think: 'thoughtful' };
   var M = { mood: '', until: 0 };
-  function norm(m) { m = String(m || '').toLowerCase().trim(); m = SAME[m] || m; return MOODS.indexOf(m) >= 0 ? m : ''; }
+  function norm(m) { m = String(m || '').toLowerCase().trim(); if (SIC.clips && SIC.clips.hasMood(m)) return m; m = SAME[m] || m; return MOODS.indexOf(m) >= 0 ? m : ''; }   // 0.28.0: his clips have more moods than the drawn faces
   function set(m, ms) {
     m = norm(m); if (!m) return false;
     M.mood = m === 'neutral' ? '' : m; M.until = Date.now() + 25000;
@@ -41,7 +41,7 @@
   SIC.on('coach:thinking', function (on) { var r = rig(); if (!r) return; if (on) r.face('think', 30000); else if (r.state().face === 'think') r.face('neutral', 1); });
   SIC.ai && SIC.ai.more && SIC.ai.more.persona(function () {
     if (SIC.cfg.get('coachMoods') === false) return '';
-    return 'YOUR FACE: at the very END of your final answer, after your last word, add one hidden tag [[MOOD: x]] where x is one of happy, proud, smug, worried, sleepy, surprised, love, angry, sad, wink, dizzy, think, neutral. ' +
+    return 'YOUR FACE: at the very END of your final answer, after your last word, add one hidden tag [[MOOD: x]] where x is one of ' + (SIC.clips && SIC.clips.on() ? SIC.clips.moods().join(', ') : 'happy, proud, smug, worried, sleepy, surprised, love, angry, sad, wink, dizzy, think, neutral') + '. ' +
       'It only sets the face on your visor and the tone of your voice; the person never sees it. Pick what you honestly feel about what they said (proud of a record, worried about pain, smug when you were right, neutral most of the time). ' +
       'It is the ONLY tag you ever write: actions are never written as tags or text, they are real function calls. Never mention the tag.';
   });
@@ -72,10 +72,11 @@
     if (k === 'set') { if (r && Math.random() < 0.3) r.face(pick(['happy', 'smug', 'wink']), 1600); if (r && prop()) r.prop('stopwatch', 9000); }
     else if (k === 'error') { if (r) r.face('worried', 1800); }
     else if (k === 'rest') { if (r && prop()) { r.prop('whistle', 2600); r.face('surprised', 900); } }
-    else if (k === 'pr') { if (r) { r.face('proud', 5000); r.flare(900); } confetti(); }
-    else if (k === 'milestone') { if (r) r.face('love', 5000); fireworks(2600); }
+    else if (k === 'pr') { if (clips('pr')) return; if (r) { r.face('proud', 5000); r.flare(900); } confetti(); }      // 0.28.0: with his clips, the record clip (trophy, confetti and all)
+    else if (k === 'milestone') { if (!clips('milestone') && r) r.face('love', 5000); fireworks(2600); }
   }
   function prop() { return SIC.cfg.get('coachProps') !== false; }
+  function clips(ev) { return !!(SIC.clips && SIC.clips.on() && party() && SIC.clips.event(ev, { urgent: true, gap: 1500 })); }
   SIC.on('coach:flung', function () { var r = rig(); if (r) r.face('dizzy', 2600); });
   SIC.on('workout:finished', function () {
     var r = rig(); if (!r) return;
@@ -138,7 +139,7 @@
     })(t0);
     return true;
   }
-  function clap() { var r = rig(); if (!r) return false; r.prop('clap', 3600); r.face('happy', 3600); return true; }
+  function clap() { if (clips('streak')) return true; var r = rig(); if (!r) return false; r.prop('clap', 3600); r.face('happy', 3600); return true; }
 
   // ------------------------------------------------------------------ idle life
   var Z = { last: Date.now(), next: 0, asleep: false, busy: false };
@@ -158,9 +159,13 @@
     coffee: function (r) { r.prop('coffee', 6000); r.face('sleepy', 2500); }
   };
   function cls(k, ms) { var d = dock(); if (!d) return; d.classList.remove(k); void d.offsetWidth; d.classList.add(k); setTimeout(function () { d.classList.remove(k); }, ms); }
+  // 0.28.0: with his clips, the real thing (and a few more: juggling, antenna tuning, flexing his 6)
+  var CLIPS = { stretch: 'idle-stretch', pushups: 'idle-pushups', polish: 'idle-polish', dumbbell: 'idle-curl', coffee: 'season-morning', juggle: 'idle-juggle', antenna: 'idle-antenna', six: 'idle-six' };
   function idle(name) {
     var r = rig(); if (!r) return false;
-    if (!name) { var h = hour(), pool = ['stretch', 'pushups', 'polish', 'dumbbell']; if (h >= 5 && h < 11) pool.push('coffee', 'coffee'); name = pick(pool); }
+    var on = SIC.clips && SIC.clips.on();
+    if (!name) { var h = hour(), pool = ['stretch', 'pushups', 'polish', 'dumbbell']; if (on) pool.push('juggle', 'antenna', 'six'); if (h >= 5 && h < 11) pool.push('coffee', 'coffee'); name = pick(pool); }
+    if (on && CLIPS[name]) { if (!prop() && /polish|dumbbell|coffee|juggle/.test(name)) return false; return SIC.clips.play(CLIPS[name]) ? name : false; }
     if (!ACTS[name] || (!prop() && /polish|dumbbell|coffee/.test(name))) return false;
     ACTS[name](r); return name;
   }
@@ -193,7 +198,9 @@
   SIC.sicsMood = { set: set, mood: function () { return M.mood; }, voiceStyle: voiceStyle, confetti: confetti, fireworks: fireworks, clap: clap, idle: idle, sleep: sleep, asleep: function () { return Z.asleep; }, react: react, MOODS: MOODS, _tick: tick, _z: Z };
 
   SIC.settings.group({ id: 'coach', page: 'about', title: 'Sics the coach', rows: [
-    { key: 'coachRig', type: 'toggle', label: 'His face and gear', def: true, help: 'Faces on his visor (happy, proud, worried, sleepy and more), eyes that look around, and the things he holds and wears. Off: his plain animation.' },
+    { key: 'sicsClips', type: 'toggle', label: 'His animations', def: true, help: 'Sics moves in hand-made animations: 30-odd moods, talking, thinking, props, games, pokes, celebrations and more. Off: the drawn faces below on his plain animation.' },
+    { key: 'sicsSplash', type: 'toggle', label: 'Fly-in when SIC opens', def: true, help: 'Sics flies in on the start screen while SIC gets ready (about a second).' },
+    { key: 'coachRig', type: 'toggle', label: 'His face and gear', def: true, help: 'Faces on his visor (happy, proud, worried, sleepy and more), eyes that look around, and the things he holds and wears. Off: his plain animation. (Used when His animations is off.)' },
     { key: 'coachMoods', type: 'toggle', label: 'His moods (Smart Sics)', def: true, help: 'Smart Sics shows how he feels about your message on his face and, with a Gemini voice, in his tone.' },
     { key: 'coachIdle', type: 'toggle', label: 'He keeps busy', def: true, help: 'Left alone he stretches, does push-ups, polishes his visor and dozes off. Off: he just floats.' },
     { key: 'coachProps', type: 'toggle', label: 'Props', def: true, help: 'A stopwatch while you rest, a whistle when it\'s over, a clipboard after a workout, a controller while you play, coffee in the morning.' },

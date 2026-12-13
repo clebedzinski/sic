@@ -60,6 +60,7 @@
   }
   function usable() { return ALL.filter(function (s) { try { return !s.need || s.need(); } catch (e) { return false; } }); }
   function target(s) { var el = s && s.sel ? document.querySelector(s.sel) : null; if (!el || el.classList.contains('hidden')) return null; var r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? el : null; }
+  var CLIPS = { idle: 'core-idle', look: 'guide-point', click: 'guide-press' };
   var SW = 84, SH = 102, FILES = { idle: ['sics-idle.webp', 'sics-still.png'], look: ['sics-look.webp', 'sics-look-still.png'], click: ['sics-click.webp', 'sics-still.png'] };
   var PRE = {};
   function preload(src) { if (!PRE[src]) { var i = new Image(); i.src = src; PRE[src] = (i.decode ? i.decode() : Promise.resolve()).catch(function () {}).then(function () { return i; }); } return PRE[src]; }
@@ -71,9 +72,11 @@
       im = document.createElement('img'); im.alt = ''; im.width = SW; im.height = SH; im.draggable = false; im.src = src;
       bob.appendChild(im); fl.appendChild(bob); box.innerHTML = ''; box.appendChild(fl); preload(src);
       Object.keys(FILES).forEach(function (k) { preload('sic/' + FILES[k][reduced() ? 1 : 0]); });
+      if (SIC.clips && SIC.clips.ready() && SIC.clips.picture(im, CLIPS[kind] || 'core-idle')) bob.classList.add('sic-clipped');
       return;
     }
     im = fl.querySelector('img');
+    if (SIC.clips && SIC.clips.ready() && SIC.clips.picture(im, CLIPS[kind] || 'core-idle')) { im.parentNode.classList.add('sic-clipped'); return; }      // 0.28.0: his clips (pointing, pressing)
     preload(src).then(function () { if (S.kind === kind && im.getAttribute('src') !== src) im.src = src; });
   }
   function face(flip) { S.flip = !!flip; var sp = S.sics && S.sics.querySelector('.fl'); if (sp) sp.classList.toggle('on', S.flip); }

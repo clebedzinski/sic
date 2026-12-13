@@ -2169,3 +2169,13 @@ header.themed-header .sic-title, header.themed-header .sic-sub { white-space: no
 .sic-clrow small { display: block; font-size: 10px; opacity: .7; }
 .sic-clmsg.x { margin: 6px 0; }
 .sic-clpaste summary { cursor: pointer; padding: 4px 0; }
+
+/* 0.28.0 Sics's clips (sic-clips.js): the clip floats and moves by itself, so the old bob and the CSS idle moves stand down */
+.sic-co-dock .sic-co-sics .bob.sic-clipped { animation: none; }
+.sic-co-dock .sic-co-sics .bob img.sic-clip { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.sic-co-dock.sic-clipped.sic-idle-stretch .sic-co-sics, .sic-co-dock.sic-clipped.sic-idle-push .sic-co-sics, .sic-co-dock.sic-clipped.sic-asleep .sic-co-sics .bob { animation: none; }
+.sic-co-dock.sic-clipped.sic-asleep .sic-co-sics { filter: none; }
+#sicTour .sic-tr-sics .bob.sic-clipped { animation: none; position: relative; }
+#sicTour .sic-tr-sics .bob.sic-clipped img { max-width: none; }
+.sic-meet-stage .sic-meet-clip { position: relative; width: 190px; height: 230px; cursor: pointer; filter: drop-shadow(0 10px 16px rgba(0,0,0,.45)); }
+.sic-meet-stage .sic-meet-clip img { position: absolute; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }

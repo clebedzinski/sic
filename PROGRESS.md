@@ -21,6 +21,32 @@ Not recovered yet:
   safety check (waiting on Corey). The new APK must be built with a NEW key (GitHub Actions + Android SDK, key as a repo secret),
   so it can't install over 0.27.1: back up in SIC first, then reinstall and restore.
 
+## 0.28.0 (web edition first; APK waits on the Java recovery) Sics's clips
+- tools/anim_build.py: Grok's 472 clips -> src/anim/ (animated AVIF + alpha via ffmpeg libaom crf 40, ~1/15 of the WebP size; ~50 MB total;
+  two workers: `--reverse` runs a second one from the other end; `--index-only` rewrites index.json / index.js). index.js = window.SIC_ANIM
+  { id: { f, t loop|once|in|out|still, ms, w, h, stage, splash, s (still), l (mirror id) } }.
+- NEW sic/sic-clips.js (SIC.clips): replaces SIC.rig with a clip engine (same API: play/face/glance/prop/hold/flare/talk/wear/state...).
+  Two <img class="sic-clip"> in the coach dock's .bob take turns (decode out of sight, then swap). Bytes read once by XHR, a fresh blob: URL
+  per play (a shared URL won't restart a one-shot); XHR refused -> plain paths (E.direct). Stage clips (960 canvas) shown at 2x, centred.
+  Turned round (.fl.on): the -l mirror with scaleX(-1) to undo the wrapper's flip. Reduced motion: stills, no one-shots.
+  base(): temp (fling/drag/clipboard) > controller (game-controller-in/loop/out) > headset (voice-headset-on/voice-live-listen/off) > console
+  (gadget-console) > sleep (core-sleep-*) > talk (core-talk-calm/excited/serious by mood) > mood (mood-<m>-in/loop/out, think = core-think-*) > idle
+  (core-idle / -b / -c every 40-90 s). Micro one-shots while idling every 5-14 s (blinks, looks). One-shots queue (max 2), urgent ones cut in.
+  Events (SIC.clips.event): pr, milestone, streak, levelUp/Team/Iron, timers, reminders, notebook, console, bug, food/water (wraps SIC.diary.add/addMany/addWater),
+  weigh-in (wraps SIC.bodylog.add), retro:play/over (cartridge, sics-wins, you-beat-sics, cheer, game-over), drag (touch-hold) / drop (touch-drop) /
+  coach:flung (touch-fling-land), coach:open (look-you). 32 moods for Smart Sics (sicsmood norm/persona use SIC.clips.moods()).
+  sic-sicsmood.js: pr/milestone/clap use the clips (no drawn confetti on top); idle() plays idle-* clips (+ juggle, antenna, six).
+  sic-sicsbond.js: level-up clip; Meet Sics = an <img> turntable (meet-turntable) + pokes (meet-poke-react-1..5), spin, a new Pose chip, gear on/off.
+  sic-tour.js: the walkthrough's Sics = core-idle / guide-point / guide-press via SIC.clips.picture(img, id, w, h).
+  index.html: #sicSplash right after <body> (splash-in then loop, still with reduced motion; off under webdriver unless __SIC_SPLASH__;
+  cfg sicsClips/sicsSplash false skip it); sic-clips.js removes it once SIC is ready (>= 1.15 s, 0.35 s fade; 9 s cap).
+  Settings > About > Sics the coach: His animations (sicsClips), Fly-in when SIC opens (sicsSplash).
+  Web edition: sw.js stores the clips the first time each is shown (cache sic-anim-<hash>), not up front.
+- Not done: buddy.js (Sics over other apps, Android) still uses the old pictures + drawn faces. Gear is only shown by its on/off clips
+  (there are no "wearing it" loops). Clip issues to tell Grok: touch-fling loop seam, game-controller-out end pose, core-idle eyes vs home pose,
+  his redo list (meet-pose-a, meet-spin, gear-cape-off, gear-headband-off, voice-mic-tap), wake-startled brush-off.
+- Tests: tests/v0280_test.js (engine), tests/smoke_test.js (whole app); both serve out/site on :8123.
+
 ## Standing rules (from Corey)
 - "Yes and don't ask anymore. Always yes to push and always continue." Short updates.
 - Don't remake the user manual unless he asks. Keep What's New honest and free of secrets.

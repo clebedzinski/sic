@@ -272,6 +272,11 @@
 
   // ------------------------------------------------------------------ the About page rows
   var NEW = [
+    ['0.28.0', ['Sics moves in hand-made animations now: more than 30 moods, talking, thinking, dozing off and waking up with a start, blinking and looking around, and a reaction when you poke him, pick him up, drop him or throw him.',
+      'Big moments get their own: a trophy for a new record, a party for a milestone, a slow clap for your streak, a level-up when your bond with him goes up.',
+      'Little ones too: timers, reminders, his notebook, food and water, a weigh-in. Left alone he juggles, tunes his antenna, polishes his visor, does push-ups.',
+      'He flies in on the start screen while SIC gets ready.',
+      'Settings › About › Sics the coach: His animations (off brings back the drawn faces) and Fly-in when SIC opens. With reduce motion on, he holds still.']],
     ['0.27.1', ['The build chat from a shared link: share the chat in the Claude app, open the link in Chrome, tap ⋮ and the download arrow to save the page (a .mhtml file), then Settings › Sics › The build chat › Import and pick it. A page saved on a computer (.html or .mhtml) works too.',
       'Or paste it: Select all and Copy on the page, then paste it into the same screen.',
       'Once it\'s in, Sics says so and keeps it on this phone. Ask him about it typed or out loud. Importing again replaces it, so a newer shared link brings in the newer messages.']],

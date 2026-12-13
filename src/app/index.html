@@ -186,6 +186,20 @@
 <link rel="stylesheet" href="sic/sic-ext.css">
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- 0.28.0: Sics flies in while SIC starts (Grok's splash). Taken away by sic-clips.js once the app is ready. Off under test automation. -->
+  <div id="sicSplash" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483646;background:#010607;transition:opacity .35s ease;pointer-events:none"><img id="sicSplashImg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%"></div>
+  <script>(function () {
+    var s = document.getElementById('sicSplash'), i = document.getElementById('sicSplashImg'), c = {};
+    function gone() { if (s && s.parentNode) s.parentNode.removeChild(s); }
+    try { c = JSON.parse(localStorage.getItem('sic_cfg') || '{}') || {}; } catch (e) {}
+    if (c.sicsClips === false || c.sicsSplash === false || (navigator.webdriver && !window.__SIC_SPLASH__)) { gone(); return; }
+    var rm = false; try { rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    window.__sicSplash = { t0: Date.now(), rm: rm };
+    i.onerror = gone;
+    i.src = rm ? 'sic/anim/sics-app-splash-still.webp' : 'sic/anim/sics-app-splash-in.avif';
+    if (!rm) setTimeout(function () { var l = new Image(); l.onload = function () { if (i.parentNode) i.src = l.src; }; l.src = 'sic/anim/sics-app-splash-loop.avif'; }, 950);
+    setTimeout(gone, 9000);                                                        // never longer than this, whatever happens
+  })();</script>
 
   <!-- WEATHER EFFECT OVERLAY -->
   <canvas id="fxCanvas"></canvas>
@@ -3147,6 +3161,7 @@
 <script src="sic/sic-restnote.js"></script>
 <script src="sic/sic-hc.js"></script>
 <script src="sic/sic-chatlog.js"></script>
+<script src="sic/sic-clips.js"></script>
 <script src="sic/sic-manual.js"></script>
 </body>
 </html>
