@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sics</title>
+<!--
+  Sics over other apps (v0.15.4). While the floating panel is up over other apps, Sics tags along in a small window of his own
+  (Buddy.java): he wanders about, looks at things, says the odd line, and never takes a touch. Very rarely (1 in 100 days, the first
+  time he appears that day) he plays a little joke: he "opens your Contacts" and scrolls a made-up list until he notices you watching.
+  The list is invented here; SIC cannot read contacts and has no permission to. /sicsprank in the Console makes it happen next time.
+  Native bridge: window.prompt('sic:<cmd>', payload): move "x y", size "w h" (screen pixels), touch "1|0", conf (returns the JSON
+  the app armed him with). The app wakes him with SICB.wake(conf) when the window comes back.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; font-family: Roboto, "Segoe UI", system-ui, sans-serif; }
+  #b { position: absolute; left: 0; top: 0; width: 84px; height: 102px; z-index: 20; opacity: 1; cursor: pointer; }
+  #b::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: -4px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); }   /* a soft shadow under him: no CSS filter, so nothing about him goes see-through */
+  #b .fl { position: relative; display: block; width: 84px; height: 102px; }
+  #b .fl.on { transform: scaleX(-1); }
+  #b .bob { position: relative; display: block; width: 84px; height: 102px; animation: bob 3.2s ease-in-out infinite; }
+  #b img { display: block; width: 84px; height: 102px; opacity: 1; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+  #b.shake .bob { animation: shake .42s linear 2; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px) rotate(-3deg); } 75% { transform: translateX(3px) rotate(3deg); } }
+  #face { position: absolute; left: 30.5%; top: 25.5%; width: 44%; height: 26%; display: none; }
+  #face.on { display: block; }
+  #mark { position: absolute; left: 50%; top: -26px; margin-left: -9px; width: 18px; font: 900 26px/1 Roboto, sans-serif; color: #ffcc33; text-shadow: 0 0 8px rgba(255, 204, 51, .8), 0 2px 2px #000; display: none; transform-origin: 50% 100%; }
+  #mark.on { display: block; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+  #drop { position: absolute; right: 8px; top: 10px; width: 9px; height: 13px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: linear-gradient(#bfe9ff, #4ab3ff); box-shadow: 0 0 6px rgba(120, 200, 255, .8); display: none; }
+  #drop.on { display: block; animation: drip 1.4s ease-in .2s both; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+  #say { position: absolute; z-index: 21; width: max-content; max-width: 200px; box-sizing: border-box; padding: 8px 11px; border-radius: 14px; background: rgba(12, 18, 30, .94); color: #eef6ff; border: 1px solid rgba(0, 229, 255, .55); box-shadow: 0 8px 22px rgba(0, 0, 0, .5); font: 600 13px/1.35 Roboto, sans-serif; display: none; }
+  #say.on { display: block; animation: pop .25s ease-out both; }
+  /* 0.21.1: tap him for a little menu (Talk, Say it, Open SIC), the same as in the app */
+  #menu { position: absolute; z-index: 22; display: none; flex-direction: column; gap: 6px; }
+  #menu.on { display: flex; animation: pop .22s ease-out both; }
+  #menu button { font: 700 13px system-ui, sans-serif; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(0, 229, 255, .45); background: rgba(12, 18, 30, .96); color: #eef6ff; text-align: left; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+  #say small { display: block; font-weight: 400; font-size: 11px; opacity: .8; margin-top: 3px; }
+
+  /* the made-up Contacts app */
+  #ct { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 10; display: none; overflow: hidden; background: var(--bg); color: var(--fg); transform-origin: var(--ox, 12%) var(--oy, 92%);
+        --bg: #ffffff; --fg: #111418; --sub: #6b7280; --line: #eceef2; --chip: #f2f4f7; --accent: #3e91ff; }
+  @media (prefers-color-scheme: dark) { #ct { --bg: #0d0f12; --fg: #f1f3f5; --sub: #9aa3ad; --line: #1d2127; --chip: #1a1e24; --accent: #6aa8ff; } }
+  #ct.on { display: block; animation: open .38s cubic-bezier(.2, .8, .2, 1) both; }
+  #ct.off { display: block; animation: shut .3s ease-in both; }
+  @keyframes open { from { transform: scale(.08); opacity: 0; border-radius: 40px; } to { transform: scale(1); opacity: 1; border-radius: 0; } }
+  @keyframes shut { from { transform: scale(1); opacity: 1; } to { transform: scale(.06); opacity: 0; border-radius: 40px; } }
+  #ct .top { padding: 46px 22px 6px; }
+  #ct h1 { margin: 34px 0 4px; font: 400 34px/1.1 Roboto, sans-serif; letter-spacing: -.3px; text-align: center; }
+  #ct .cnt { text-align: center; font-size: 13px; color: var(--sub); margin-bottom: 26px; }
+  #ct .bar { display: flex; justify-content: flex-end; gap: 22px; padding: 0 6px 8px; color: var(--fg); font-size: 20px; }
+  #ct .bar span { width: 22px; height: 22px; display: inline-block; }
+  #ct .list { position: absolute; left: 0; right: 0; top: 224px; bottom: 0; overflow: hidden; }
+  #ct .scr { will-change: transform; }
+  #ct .me { display: flex; align-items: center; gap: 14px; padding: 10px 22px 14px; border-bottom: 1px solid var(--line); }
+  #ct .sec { padding: 14px 22px 4px; font-size: 13px; color: var(--sub); font-weight: 600; }
+  #ct .row { display: flex; align-items: center; gap: 14px; padding: 9px 22px; }
+  #ct .av { width: 42px; height: 42px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font: 500 17px/1 Roboto, sans-serif; }
+  #ct .nm { font-size: 16.5px; }
+  #ct .nm small { display: block; font-size: 12.5px; color: var(--sub); margin-top: 1px; }
+  #ct .idx { position: absolute; right: 4px; top: 250px; bottom: 30px; width: 14px; display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--sub); text-align: center; }
+  #ct .fab { position: absolute; right: 20px; bottom: 34px; width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: #fff; font: 300 34px/56px Roboto, sans-serif; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
+  #swipe { position: absolute; z-index: 15; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 2px rgba(0, 0, 0, .12); display: none; }
+  #swipe.on { display: block; }
+  /* his chat over other apps (0.15.5): tap him */
+  #chat { position: absolute; z-index: 19; display: none; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; border-radius: 18px; background: #0c121e; color: #eef6ff;
+          border: 1px solid rgba(0, 229, 255, .55); box-shadow: 0 14px 34px rgba(0, 0, 0, .6); font: 14px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; }
+  #chat.on { display: flex; animation: pop .22s ease-out both; }
+  #chat .hd { display: flex; align-items: center; gap: 8px; }
+  #chat .hd b { font-size: 15px; } #chat .hd span { font-size: 11px; opacity: .7; flex: 1; }
+  #chat button { font: inherit; border: 0; border-radius: 10px; cursor: pointer; }
+  #chat .x { width: 30px; height: 30px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 14px; }
+  #clog { flex: 1; min-height: 60px; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  #clog p { margin: 0; padding: 7px 10px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; word-wrap: break-word; }
+  #clog p.bot { background: rgba(255, 255, 255, .08); align-self: flex-start; }
+  #clog p.me { background: #00b8d4; color: #001318; align-self: flex-end; }
+  #clog p.dots::after { content: '...'; animation: dots 1s steps(4) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+  @keyframes dots { from { width: 0; } }
+  #cform { display: flex; gap: 6px; }
+  #cin { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, .4); background: #050a12; color: #fff; font: inherit; }
+  #cform button { padding: 0 14px; background: #00e5ff; color: #001318; font-weight: 800; }
+  #cform #cmic { padding: 0 11px; background: rgba(0, 229, 255, .14); color: #9ff3ff; display: flex; align-items: center; }
+  #cform #cmic.on { background: #ff4d6a; color: #fff; animation: micp 1s ease-in-out infinite; }
+  @keyframes micp { 50% { box-shadow: 0 0 0 6px rgba(255, 77, 106, .25); } }
+  #cact { display: none; background: rgba(0, 229, 255, .14); color: #9ff3ff; padding: 8px 10px; text-align: left; font-weight: 700; }
+  #cact.on { display: block; }
+  #copen { background: none; color: #9ff3ff; font-size: 12px; text-decoration: underline; padding: 0; align-self: flex-start; }
+  @media (prefers-reduced-motion: reduce) { #b .bob { animation: none; } }
+</style>
+</head>
+<body>
+<div id="ct" aria-hidden="true">
+  <div class="top"><div class="bar"><span>&#8981;</span><span>&#8942;</span></div><h1>Contacts</h1><div class="cnt" id="cnt"></div></div>
+  <div class="list"><div class="scr" id="scr"></div></div>
+  <div class="idx" id="idx"></div>
+  <div class="fab">+</div>
+</div>
+<div id="swipe"></div>
+<div id="b"><span class="fl"><span class="bob"><img id="im" alt="" src="sics-idle.webp" width="84" height="102" draggable="false"><svg id="face" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></span></span><div id="mark">!</div><div id="drop"></div></div>
+<div id="say"></div>
+<div id="menu" role="menu" aria-label="Sics"><button type="button" data-m="talk" role="menuitem">&#128172; Talk</button><button type="button" data-m="say" role="menuitem">&#127908; Say it</button><button type="button" data-m="open" role="menuitem">&#8599; Open SIC</button></div>
+<div id="chat" role="dialog" aria-label="Talk to Sics">
+  <div class="hd"><b>Sics</b><span>over your other apps</span><button type="button" class="x" id="cx" aria-label="Close">&#10005;</button></div>
+  <div id="clog" aria-live="polite"></div>
+  <button type="button" id="cact">Show me in SIC</button>
+  <form id="cform" autocomplete="off"><input id="cin" type="text" maxlength="500" placeholder="Ask me something"><button type="button" id="cmic" aria-label="Say it: one message, sent when you stop talking"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button type="submit">Go</button></form>
+  <button type="button" id="copen">Open SIC</button>
+</div>
+<script src="buddy.js"></script>
+</body>
+</html>

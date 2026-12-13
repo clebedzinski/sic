@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SIC floating panel</title>
+<style>
+/* The floating panel that sits over other apps. Colours / shape come from the active skin (SICO.set -> look). */
+:root{--bg:#0B0F17;--card:#111827;--bd:#243044;--tx:#E5E7EB;--ac:#F59E0B;--on:#0B0F17;--acrgb:245,158,11;--p2:#6C8CFF;--fn:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--r:16px;--bw:1px;--bs:solid;--up:none;--sc:1;--hard:0px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+body{font:700 13px/1.2 var(--fn)}
+button{font:inherit;color:inherit;margin:0;padding:0;-webkit-appearance:none;appearance:none;border-radius:0;touch-action:none;cursor:pointer}
+#p{font-size:calc(13px*var(--sc));width:19.4em;background:var(--card);color:var(--tx);border:var(--bw) var(--bs) var(--bd);border-bottom-width:calc(var(--bw) + var(--hard));border-right-width:calc(var(--bw) + var(--hard));border-radius:var(--r);overflow:hidden;position:relative}
+#p.dash{border-style:dashed}
+#hd{display:flex;align-items:center;gap:.4em;padding:.4em .45em .4em .7em;touch-action:none;cursor:grab}
+#p.bar #hd{background:rgba(var(--acrgb),.16);border-bottom:1px solid var(--bd)}
+#nm{flex:1;min-width:0;font-weight:900;font-size:1.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:var(--up)}
+.ib{flex:none;width:2em;height:2em;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--bd);border-radius:calc(var(--r)*.45)}
+.ib svg{width:1.05em;height:1.05em;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#sb{display:flex;gap:.55em;align-items:center;padding:.35em .75em 0;font-size:.82em;letter-spacing:.04em;opacity:.9;text-transform:var(--up)}
+#who{font-weight:900}
+#st{opacity:.75}
+#rows{display:grid;grid-template-columns:1.2fr 1fr;gap:.55em;padding:.45em .5em .25em}
+.stp{display:grid;grid-template-columns:2.15em 1fr 2.15em;gap:.22em;height:3em}
+.sb{background:var(--bg);color:var(--tx);border:var(--bw) var(--bs) var(--bd);border-radius:calc(var(--r)*.5);font-size:1.55em;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
+.sb:active,.sb.dn{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.v{background:var(--bg);border:1px solid var(--bd);border-radius:calc(var(--r)*.5);display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;overflow:hidden}
+.v b{font:900 1.5em/1 ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:var(--ac);max-width:100%}
+.v i{font-style:normal;font-size:.62em;opacity:.65;letter-spacing:.1em;margin-top:.15em}
+.v.hint b{opacity:.42;text-decoration:underline dotted;text-underline-offset:.2em}
+.v.need{border-color:#ef4444;animation:sh .35s}
+.v.need b{color:#ef4444}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#lg{display:block;width:calc(100% - 1em);margin:.3em .5em .5em;height:2.9em;background:var(--ac);color:var(--on);border:var(--bw) var(--bs) var(--ac);border-radius:calc(var(--r)*.6);font-weight:900;font-size:1.1em;letter-spacing:.09em;text-transform:var(--up)}
+#lg:active{filter:brightness(.88)}
+#rs{display:none;align-items:center;gap:.45em;margin:0 .5em .5em;padding:.3em .35em .3em .6em;border:1px solid var(--bd);background:var(--bg);border-radius:calc(var(--r)*.5);position:relative;overflow:hidden}
+#rs.on,#rs.over{display:flex}
+#rs svg{width:1.1em;height:1.1em;stroke:var(--ac);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#rt{font:900 1.35em/1 ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:var(--ac);min-width:2.7em}
+#rn{font-size:.72em;font-weight:900;letter-spacing:.05em;opacity:.8;max-width:5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rsp{flex:1}
+.rb{flex:none;height:2.1em;padding:0 .65em;border:1px solid var(--bd);background:var(--card);border-radius:calc(var(--r)*.4);font-size:.88em;font-weight:900}
+.rb:active{background:var(--ac);color:var(--on)}
+#rbar{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);width:0}
+#rs.over{background:var(--ac);color:var(--on);border-color:var(--ac);animation:pl .6s ease-in-out 4}
+#rs.over #rt,#rs.over #rn{color:var(--on)}
+#rs.over svg{stroke:var(--on)}
+#rs.over .rb,#rs.over #rbar{display:none}
+#rs.over #rt{font-size:1em;letter-spacing:.08em}
+@keyframes pl{50%{filter:brightness(1.25)}}
+body.fin #rows,body.fin #sb{display:none}
+/* Finish Workout (v0.15.2): the big button, once at least one set is logged; it glows when every set is */
+#fw{display:none;position:relative;overflow:hidden;align-items:center;justify-content:center;gap:.55em;width:calc(100% - 1em);margin:.1em .5em .5em;height:3.1em;color:var(--on);background:linear-gradient(135deg,var(--ac),rgba(var(--acrgb),.72));border:var(--bw) var(--bs) var(--ac);border-radius:calc(var(--r)*.6);border-bottom-width:calc(var(--bw) + var(--hard));border-right-width:calc(var(--bw) + var(--hard));font-weight:900;font-size:1.02em;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 .25em .9em rgba(var(--acrgb),.4),inset 0 1px 0 rgba(255,255,255,.3)}
+#fw svg{width:1.25em;height:1.25em;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#fw.on{display:flex}
+#fw:active{filter:brightness(.88)}
+#fw.all{animation:fwp 1.8s ease-in-out infinite}
+#fw i{position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.35),rgba(255,255,255,0));animation:fws 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes fws{0%,55%{left:-60%}100%{left:130%}}
+@keyframes fwp{50%{box-shadow:0 .25em 1.3em rgba(var(--acrgb),.8),inset 0 1px 0 rgba(255,255,255,.3)}}
+@media (prefers-reduced-motion:reduce){#fw i,#fw.all{animation:none}}
+body.fin #lg{margin-top:.5em}
+body.alldone #lg{display:none}
+body.alldone #fw{margin-top:.5em}
+/* the controller (v0.12.0): a header button that hands the controller to this panel, and a strip that says what each button does right now */
+#pc{display:none}
+#pc.on{display:inline-flex}
+#pc.grab{background:var(--ac);color:var(--on);border-color:var(--ac)}
+#pc svg{width:1.25em;height:1.25em}
+#lg.dn{filter:brightness(.88)}
+#ph{display:none;flex-wrap:wrap;gap:.32em;margin:0 .5em .5em}
+#ph.on{display:flex}
+.ch{display:inline-flex;align-items:center;gap:.32em;padding:.16em .55em .16em .2em;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:999px;font-size:.76em;font-weight:800;white-space:nowrap;line-height:1.15}
+.ch b{min-width:1.8em;padding:.12em .4em;text-align:center;border-radius:999px;background:var(--ac);color:var(--on);font-weight:900;letter-spacing:.02em}
+.ch.dn{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.ch.dn b{background:var(--on);color:var(--ac)}
+/* weather on the panel (v0.15.0): the same filters as the app, on the whole panel when the app asks for it */
+.sic-fxf-on #p{filter:var(--sic-fxf)}
+/* 0.21.1: with atmosphere on, the panel stays readable by itself: the effects go behind the controls (they used to be drawn on top),
+   the card turns solid, the boxes get a solid fill and the text a shadow */
+#p>:not(canvas){position:relative;z-index:30}
+#p.fxon{background:linear-gradient(rgba(0,0,0,.30),rgba(0,0,0,.30)),linear-gradient(var(--card),var(--card)),#0b0f19}
+#p.fxon.lt{background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)),linear-gradient(var(--card),var(--card)),#f4f6fb}
+#p.fxon .v,#p.fxon .sb:not(:active):not(.dn),#p.fxon .ib:not(.grab),#p.fxon #rs:not(.over),#p.fxon .rb:not(:active),#p.fxon .ch:not(.dn){background:linear-gradient(var(--bg),var(--bg)),#0b0f19}
+#p.fxon.lt .v,#p.fxon.lt .sb:not(:active):not(.dn),#p.fxon.lt .ib:not(.grab),#p.fxon.lt #rs:not(.over),#p.fxon.lt .rb:not(:active),#p.fxon.lt .ch:not(.dn){background:linear-gradient(var(--bg),var(--bg)),#fff}
+#p.fxon:not(.lt){text-shadow:0 1px 2px rgba(0,0,0,.85)}
+#p.fxon .v.hint b{opacity:.6}
+#p.fxon #lg{box-shadow:0 0 0 1px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.45);text-shadow:none}
+#rn{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important}
+</style>
+</head>
+<body>
+<div id="p" class="bar">
+  <div id="hd">
+    <span id="nm">SIC</span>
+    <button type="button" class="ib" id="pc" aria-label="Use the controller here"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.2 2L15 13H9l-1.8 2A3 3 0 0 1 2 13v-1a5 5 0 0 1 5-5z"/><path d="M8 9.6v3.2M6.4 11.2h3.2"/><circle cx="16" cy="10.4" r=".7"/><circle cx="18.2" cy="12.2" r=".7"/></svg></button>
+    <button type="button" class="ib" id="bx" aria-label="Open SIC"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+    <button type="button" class="ib" id="bc" aria-label="Hide panel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="sb"><span id="who"></span><span id="st"></span></div>
+  <div id="rows">
+    <div class="stp" id="sw"><button type="button" class="sb" data-f="w" data-d="-1" aria-label="Weight down">&#8722;</button><div class="v" data-v="w"><b>&ndash;</b><i>LB</i></div><button type="button" class="sb" data-f="w" data-d="1" aria-label="Weight up">+</button></div>
+    <div class="stp" id="sr"><button type="button" class="sb" data-f="r" data-d="-1" aria-label="Reps down">&#8722;</button><div class="v" data-v="r"><b>&ndash;</b><i>REPS</i></div><button type="button" class="sb" data-f="r" data-d="1" aria-label="Reps up">+</button></div>
+  </div>
+  <button type="button" id="lg">LOG SET</button>
+  <button type="button" id="fw" aria-label="Finish workout"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Finish Workout</span><i></i></button>
+  <div id="rs"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="rt">0:00</span><span id="rn"></span><span id="rsp"></span><button type="button" class="rb" data-r="-1">&#8722;15</button><button type="button" class="rb" data-r="1">+15</button><i id="rbar"></i></div>
+  <div id="ph" aria-label="Controller buttons"></div>
+</div>
+<script src="sic-atmo-engine.js"></script>
+<script src="overlay-wx.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var P = $('p'), dpr = window.devicePixelRatio || 1;
+  var S = null, L = { w: '', r: '' }, overUntil = 0, fired = '', lastSize = '', pos = { x: 0, y: 0 }, ctx = null;
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function num(x) { return x !== '' && x != null && isFinite(Number(x)); }
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function send(o) { try { return window.prompt('sic:app', JSON.stringify(o)); } catch (e) { return null; } }
+  function nat(cmd, v) { try { return window.prompt('sic:' + cmd, v == null ? '' : String(v)); } catch (e) { return null; } }
+
+  // ---------------------------------------------------------------- look
+  function applyLook(l) {
+    if (!l) return;
+    var r = document.documentElement.style, m = { bg: '--bg', card: '--card', bd: '--bd', tx: '--tx', ac: '--ac', on: '--on', acrgb: '--acrgb', p2: '--p2', fn: '--fn' };
+    Object.keys(m).forEach(function (k) { if (l[k]) r.setProperty(m[k], l[k]); });
+    r.setProperty('--r', (l.r != null ? l.r : 16) + 'px'); r.setProperty('--bw', (l.bw != null ? l.bw : 1) + 'px');
+    r.setProperty('--up', l.up ? 'uppercase' : 'none'); r.setProperty('--hard', l.hard ? '3px' : '0px');
+    r.setProperty('--brand-bg', l.bg || ''); r.setProperty('--brand-accent-rgb', l.acrgb || '');   // sic-fx.js reads these two to pick light / dark and the glow colour
+    P.classList.toggle('dash', !!l.dash); P.classList.toggle('bar', l.bar !== false);
+  }
+
+  // ---------------------------------------------------------------- render
+  function paintVals() {
+    ['w', 'r'].forEach(function (f) {
+      var box = document.querySelector('[data-v="' + f + '"]'), b = box.querySelector('b'), has = num(L[f]), hint = S && num(S['h' + f]);
+      b.textContent = has ? String(Number(L[f])) : (hint ? String(Number(S['h' + f])) : '–');
+      box.classList.toggle('hint', !has && !!hint);
+    });
+  }
+  function render() {
+    if (!S) return;
+    applyLook(S.look);
+    try { if (window.SICWX) SICWX.set(S.fx); } catch (e) {}
+    var fxOn = !!(S.fx && S.fx.on && S.fx.atmo && S.fx.atmo.on && Object.keys(S.fx.atmo.on).some(function (k) { return S.fx.atmo.on[k]; }));
+    P.classList.toggle('fxon', fxOn); P.classList.toggle('lt', !!(S.fx && S.fx.pal && S.fx.pal.light));
+    try { var ad = S.adj || {}, op = ad.o != null && ad.o < 1 ? (fxOn ? Math.max(0.92, ad.o) : ad.o) : null; P.style.setProperty('filter', ad.f ? ad.f : '', ad.f ? 'important' : ''); P.style.opacity = op != null && op < 1 ? String(op) : ''; } catch (e) {}   // (0.21.1: with effects on, never see-through)   // the app's own hue / brightness / contrast / saturation / opacity for this panel
+    document.documentElement.style.setProperty('--sc', S.sc || 1);
+    var fin = !!(S.done || S.empty);
+    document.body.classList.toggle('fin', fin);
+    $('nm').textContent = S.empty ? 'No exercises today' : (S.done ? 'All sets logged' : (S.ex || 'SIC'));
+    var who = $('who'); who.textContent = S.who || ''; who.style.color = S.whoColor || '';
+    var TL = { Warmup: ' · WARM-UP', Failure: ' · TO FAILURE', Drop: ' · DROP', Super: ' · SUPERSET' };
+    $('st').textContent = fin ? '' : ('SET ' + (S.si + 1) + '/' + S.n + (TL[S.type] || ''));
+    document.querySelectorAll('.rb').forEach(function (b) { var d = parseInt(b.getAttribute('data-r'), 10), n = Number(S.restStep) || 15; b.textContent = (d < 0 ? '\u2212' : '+') + n; });
+    $('lg').textContent = fin ? 'OPEN SIC' : ('LOG SET ' + (S.si + 1));
+    var allIn = !!(S.done && !S.empty);                                          // 0.15.3: only once every set is ticked do the inputs and LOG SET give way to Finish Workout
+    document.body.classList.toggle('alldone', allIn);
+    $('fw').className = allIn ? 'on all' : '';
+    paintVals();
+    tick(); renderPad(); fit();
+  }
+  function tick() {
+    var rs = $('rs'), now = Date.now(), r = S && S.rest;
+    if (r && r.end > now) {
+      rs.className = 'on'; $('rt').textContent = fmt((r.end - now) / 1000); $('rn').textContent = r.name || '';
+      $('rbar').style.width = (r.total ? clamp((r.end - now) / (r.total * 1000) * 100, 0, 100) : 0) + '%';
+      fired = '';
+    } else if (r && r.end <= now && fired !== r.k + r.end) {
+      fired = r.k + r.end; over(r);
+    } else if (now < overUntil) {
+      rs.className = 'over'; $('rt').textContent = 'REST OVER · GO'; $('rn').textContent = '';
+    } else rs.className = '';
+    fit();
+  }
+  function over(r) {
+    overUntil = Date.now() + 8000;
+    var sn = S && S.snd; if (sn && sn.on && sn.score && sn.score.length) play(sn.score, sn.vol);
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    send({ t: 'restend', k: r.k });
+  }
+  function fit() {
+    var b = P.getBoundingClientRect(), w = Math.ceil(b.width * dpr), h = Math.ceil(b.height * dpr), k = w + 'x' + h;
+    if (k !== lastSize && w > 40 && h > 40) { lastSize = k; nat('size', w + ' ' + h); }
+  }
+
+  // ---------------------------------------------------------------- sound: plays the score built by the app's current sound pack
+  function play(score, vol) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!ctx) { ctx = new AC(); var g = ctx.createGain(); g.connect(ctx.destination); ctx._m = g; }
+      if (ctx.resume) ctx.resume();
+      ctx._m.gain.value = clamp(vol == null ? 0.8 : vol, 0, 1);
+      var t0 = ctx.currentTime + 0.03;
+      score.forEach(function (n) {
+        if (n[0] === 't') {                                   // ['t', type, freq, start, dur, peak, sweepTo]
+          var o = ctx.createOscillator(), g2 = ctx.createGain(), t = t0 + n[3];
+          o.type = n[1]; o.frequency.setValueAtTime(n[2], t); if (n[6]) o.frequency.exponentialRampToValueAtTime(Math.max(20, n[6]), t + n[4]);
+          g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, n[5]), t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + n[4]);
+          o.connect(g2); g2.connect(ctx._m); o.start(t); o.stop(t + n[4] + 0.03);
+        } else {                                              // ['b', start, dur, peak, filterType, freq, q]
+          var len = Math.floor(ctx.sampleRate * 0.5), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), i;
+          for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g3 = ctx.createGain(), tb = t0 + n[1];
+          s.buffer = buf; f.type = n[4] || 'highpass'; f.frequency.value = n[5] || 2000; if (n[6]) f.Q.value = n[6];
+          g3.gain.setValueAtTime(n[3], tb); g3.gain.exponentialRampToValueAtTime(0.0001, tb + n[2]);
+          s.connect(f); f.connect(g3); g3.connect(ctx._m); s.start(tb); s.stop(tb + n[2] + 0.02);
+        }
+      });
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- state in
+  function set(s) {
+    if (!s || typeof s !== 'object') return;
+    var prev = S; S = s;
+    if (prev && prev.rest && !s.rest && prev.rest.end <= Date.now() + 700 && fired !== prev.rest.k + prev.rest.end) { fired = prev.rest.k + prev.rest.end; S.rest = null; over(prev.rest); }
+    if (!prev || prev.ei !== s.ei || prev.si !== s.si || prev.who !== s.who || s.w !== L.w || s.r !== L.r) { L.w = s.w == null ? '' : String(s.w); L.r = s.r == null ? '' : String(s.r); }
+    if (s.pos && (!prev || !drag)) pos = { x: s.pos.x, y: s.pos.y };
+    render();
+  }
+
+  // ---------------------------------------------------------------- actions
+  function cur(f) { if (num(L[f])) return Number(L[f]); var h = S && S['h' + f]; return num(h) ? Number(h) : 0; }
+  function stepBy(f, dir, mult) {
+    if (!S || S.done || S.empty) return;
+    var amt = f === 'w' ? (Number(S.stepW) || 2.5) : 1, v = cur(f) + dir * amt * (mult || 1);
+    v = f === 'w' ? clamp(Math.round(v * 10) / 10, 0, 2000) : clamp(Math.round(v), 0, 999);
+    L[f] = String(v); paintVals(); fit();
+    send({ t: 'val', ei: S.ei, si: S.si, f: f, v: v });
+  }
+  function adopt(f) {
+    if (!S || S.done || S.empty || num(L[f])) return;
+    var o = f === 'w' ? 'r' : 'w', ch = false;
+    [f, o].forEach(function (k) { if (!num(L[k]) && num(S['h' + k]) && (k === f || !num(L[k]))) { L[k] = String(S['h' + k]); send({ t: 'val', ei: S.ei, si: S.si, f: k, v: Number(L[k]) }); ch = true; } });
+    if (ch) paintVals();
+  }
+  function need() {
+    ['w', 'r'].forEach(function (f) {
+      if (num(L[f])) return;
+      var b = document.querySelector('[data-v="' + f + '"]'); b.classList.remove('need'); void b.offsetWidth; b.classList.add('need');
+      setTimeout(function () { b.classList.remove('need'); }, 900);
+    });
+    try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
+  }
+  function logIt() {
+    if (!S) return;
+    if (S.done || S.empty) { nat('front'); return; }
+    if (!num(L.w) || !num(L.r)) { need(); return; }
+    send({ t: 'log', ei: S.ei, si: S.si });
+  }
+
+  // hold a +/- button to repeat (weight accelerates)
+  var hold = null;
+  function stopHold() { if (!hold) return; clearTimeout(hold.t); clearInterval(hold.i); hold.b.classList.remove('dn'); hold = null; }
+  document.querySelectorAll('.sb').forEach(function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); stopHold();
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+      var f = b.getAttribute('data-f'), d = parseInt(b.getAttribute('data-d'), 10), n = 0;
+      b.classList.add('dn'); stepBy(f, d, 1);
+      hold = { b: b, t: setTimeout(function () { hold.i = setInterval(function () { n++; stepBy(f, d, f === 'w' ? (n > 30 ? 4 : (n > 12 ? 2 : 1)) : 1); }, 110); }, 420) };
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { b.addEventListener(ev, stopHold); });
+  });
+  document.querySelectorAll('.v').forEach(function (v) { v.addEventListener('click', function () { adopt(v.getAttribute('data-v')); }); });
+  $('lg').addEventListener('click', logIt);
+  function restBy(dir) {
+    if (!S || !S.rest) return;
+    var d = dir * (Number(S.restStep) || 15);
+    S.rest.end += d * 1000; S.rest.total = Math.max(1, (S.rest.total || 0) + d); tick();
+    send({ t: 'rest', d: d, k: S.rest.k });
+  }
+  document.querySelectorAll('.rb').forEach(function (b) {
+    b.addEventListener('click', function () { restBy(parseInt(b.getAttribute('data-r'), 10)); });
+  });
+  $('bx').addEventListener('click', function () { nat('front'); });
+  $('fw').addEventListener('click', function () { send({ t: 'finish' }); nat('front'); });          // the app asks "Finish workout?" on its own screen, so SIC comes to the front for it
+  $('bc').addEventListener('click', function () { nat('hide'); });
+
+  // ---------------------------------------------------------------- drag the window by its title bar
+  var drag = null;
+  function scr() { return { w: Math.round((window.screen && screen.width || window.innerWidth) * dpr), h: Math.round((window.screen && screen.height || window.innerHeight) * dpr) }; }
+  $('hd').addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    var real = Math.abs((e.screenY - e.clientY) - pos.y / dpr) < 3 && pos.y / dpr > 10;   // screen coordinates are real (not window-relative)?
+    drag = { id: e.pointerId, c0x: e.clientX, c0y: e.clientY, s0x: e.screenX, s0y: e.screenY, x0: pos.x, y0: pos.y, real: real, last: 0 };
+    try { $('hd').setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  $('hd').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var now = Date.now(); if (now - drag.last < 24) return; drag.last = now;
+    var b = P.getBoundingClientRect(), sc = scr(), nx, ny;
+    if (drag.real) { nx = drag.x0 + (e.screenX - drag.s0x) * dpr; ny = drag.y0 + (e.screenY - drag.s0y) * dpr; }
+    else { nx = pos.x + (e.clientX - drag.c0x) * dpr * 0.6; ny = pos.y + (e.clientY - drag.c0y) * dpr * 0.6; }
+    nx = Math.round(clamp(nx, 0, Math.max(0, sc.w - b.width * dpr))); ny = Math.round(clamp(ny, 0, Math.max(0, sc.h - b.height * dpr)));
+    if (nx === pos.x && ny === pos.y) return;
+    drag.moved = true; pos = { x: nx, y: ny }; nat('move', nx + ' ' + ny);
+  });
+  var lastTap = 0;
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var d = drag; drag = null;
+    if (d.moved) { send({ t: 'pos', x: pos.x, y: pos.y }); return; }
+    if (e && e.type === 'pointerup') {                       // double-tap the title: skip to the next exercise
+      var now = Date.now();
+      if (now - lastTap < 350) { lastTap = 0; send({ t: 'skip' }); } else lastTap = now;
+    }
+  }
+  ['pointerup', 'pointercancel'].forEach(function (ev) { $('hd').addEventListener(ev, endDrag); });
+
+  // ---------------------------------------------------------------- controller (v0.12.0)
+  // The window can only take the controller while it is "grabbed": the header button, or automatically in the "whenever the panel is up" setting.
+  // From then on the Android side sends every button here as SICO.pad(action, 1 | 0); the panel does its own hold-repeat. Hold View / Select to hand it back.
+  var G = { on: false, auto: false, declined: false, hold: null, sel: 0, sig: '' };
+  function padOn() { return !!(S && S.pad && S.pad.on); }
+  function restLive() { var r = S && S.rest; return !!(r && r.end > Date.now()); }
+  function chips() {
+    var lab = (S && S.pad && S.pad.lab) || {}, fin = !!(S.done || S.empty), out = [], g = function (a) { return lab[a] || a.toUpperCase(); };
+    if (!fin) {
+      out.push({ a: 'up down', g: '\u25B2\u25BC', t: 'Weight' }, { a: 'left right', g: '\u25C0\u25B6', t: 'Reps' }, { a: 'a', g: g('a'), t: 'Log' });
+      if (S.undo) out.push({ a: 'b', g: g('b'), t: 'Undo' });
+      if ((!num(L.w) && num(S.hw)) || (!num(L.r) && num(S.hr))) out.push({ a: 'y', g: g('y'), t: 'Same' });
+      if (restLive()) out.push({ a: 'x', g: g('x'), t: 'End rest' }, { a: 'l2 r2', g: g('l2') + ' ' + g('r2'), t: 'Rest' });
+      if (S.more) out.push({ a: 'l1 r1', g: g('l1') + ' ' + g('r1'), t: 'Exercise' });
+      out.push({ a: 'start', g: g('start'), t: 'SIC' });
+    } else {
+      out.push({ a: 'a', g: g('a'), t: 'Open SIC' });
+      if (S.undo) out.push({ a: 'b', g: g('b'), t: 'Undo' });
+    }
+    out.push({ a: 'select', g: g('select'), t: 'Hold: let go' });
+    return out;
+  }
+  function renderPad() {
+    var on = padOn(), pc = $('pc'), strip = $('ph'), show = on && G.on, list, sig;
+    pc.classList.toggle('on', on); pc.classList.toggle('grab', show);
+    pc.setAttribute('aria-label', show ? 'Controller is on here. Tap to let go' : 'Use the controller here');
+    if (!on) { G.auto = false; G.declined = false; if (G.on) grabbed(nat('padgrab', '0') === '1'); }
+    else if (S.pad.mode === 'auto' && !G.on && !G.auto && !G.declined) { G.auto = true; grabbed(nat('padgrab', '1') === '1'); show = G.on; }
+    strip.classList.toggle('on', show);
+    if (!show) { if (strip.firstChild) { while (strip.firstChild) strip.removeChild(strip.firstChild); } G.sig = ''; return; }
+    list = chips(); sig = JSON.stringify(list);
+    if (sig === G.sig) return;
+    G.sig = sig;
+    while (strip.firstChild) strip.removeChild(strip.firstChild);
+    list.forEach(function (c) {
+      var el = document.createElement('span'), b = document.createElement('b');
+      el.className = 'ch'; el.setAttribute('data-a', c.a); b.textContent = c.g; el.appendChild(b); el.appendChild(document.createTextNode(c.t)); strip.appendChild(el);
+    });
+    fit();
+  }
+  function grabbed(on) {                                    // the Android side says the panel has (1) or has not (0) got the controller
+    on = !!on; if (on === G.on) return;
+    G.on = on;
+    if (!on) { stopPadHold(); clearTimeout(G.sel); G.sel = 0; $('lg').classList.remove('dn'); }
+    G.sig = ''; renderPad(); fit();
+  }
+  function stopPadHold(a) {
+    var h = G.hold; if (!h || (a && h.a !== a)) return;
+    clearTimeout(h.t); clearInterval(h.i); h.b.classList.remove('dn'); G.hold = null;
+  }
+  function padStep(a) {                                     // up / down: weight, right / left: reps; held buttons repeat and weight speeds up (like the + and - buttons)
+    stopPadHold();
+    if (!S || S.done || S.empty) return;
+    var f = a === 'up' || a === 'down' ? 'w' : 'r', d = a === 'up' || a === 'right' ? 1 : -1, n = 0;
+    var b = document.querySelector('.sb[data-f="' + f + '"][data-d="' + d + '"]');
+    b.classList.add('dn'); stepBy(f, d, 1);
+    G.hold = { a: a, b: b, t: setTimeout(function () { G.hold.i = setInterval(function () { n++; stepBy(f, d, f === 'w' ? (n > 30 ? 4 : (n > 12 ? 2 : 1)) : 1); }, 110); }, 420) };
+  }
+  function lit(a, down) {                                   // the matching hint lights up while its button is held
+    document.querySelectorAll('.ch').forEach(function (c) { if ((' ' + c.getAttribute('data-a') + ' ').indexOf(' ' + a + ' ') >= 0) c.classList.toggle('dn', !!down); });
+  }
+  function pad(a, down) {
+    down = !!down; lit(a, down);
+    if (!S || !G.on) return;
+    if (a === 'select') { clearTimeout(G.sel); G.sel = 0; if (down) G.sel = setTimeout(function () { G.sel = 0; G.declined = true; grabbed(nat('padgrab', '0') === '1'); }, 700); return; }
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { if (down) padStep(a); else stopPadHold(a); return; }
+    if (a === 'a') $('lg').classList.toggle('dn', down);
+    if (!down) return;
+    if (a === 'a') logIt();
+    else if (a === 'b') send({ t: 'undo' });
+    else if (a === 'x') { if (restLive()) send({ t: 'restskip' }); }
+    else if (a === 'y') adopt(num(L.w) ? 'r' : 'w');
+    else if (a === 'l1') send({ t: 'prev' });
+    else if (a === 'r1') send({ t: 'skip' });
+    else if (a === 'l2') restBy(-1);
+    else if (a === 'r2') restBy(1);
+    else if (a === 'start') nat('front');
+  }
+  $('pc').addEventListener('click', function () {
+    var want = !G.on; G.declined = !want;                    // letting go sticks, even in the "whenever the panel is up" setting
+    grabbed(nat('padgrab', want ? '1' : '0') === '1');
+  });
+
+  // ---------------------------------------------------------------- public
+  window.SICO = { set: set, wake: function () { send({ t: 'sync' }); }, pad: pad, grab: grabbed, state: function () { return { S: S, L: L, pos: pos, over: Date.now() < overUntil, grab: G.on, chips: G.on ? chips() : [] }; } };
+  setInterval(function () { tick(); renderPad(); }, 250);
+  send({ t: 'sync' });
+})();
+</script>
+</body>
+</html>

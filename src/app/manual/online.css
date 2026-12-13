@@ -1,0 +1,50 @@
+/* the web edition of the manual: the print stylesheet (style.css) does the look; this makes it read well on a phone and a desktop */
+html { scroll-behavior: smooth; scroll-padding-top: 56px; }
+body.online { font-size: 16px; line-height: 1.55; }
+body.online .page { max-width: 820px; padding: 24px 28px 64px; }
+body.online p, body.online li { font-size: 16px; }
+body.online .tbl, body.online .tbl td, body.online .tbl th { font-size: 14px; }
+body.online h2 { font-size: 30px; }
+body.online .chap { break-before: auto; margin-top: 44px; grid-template-columns: auto 1fr; gap: 14px; }
+body.online .chap .led { height: 46px; }
+body.online .chap h2 { font-size: 28px; }
+body.online .chap .kick { font-size: 15px; }
+body.online h3.sec { font-size: 21px; margin-top: 28px; }
+body.online .cover { padding: 36px 24px 44px; min-height: 0; }
+body.online .cover .grid, body.online .cover .glow, body.online .cover .hz { display: none; }
+body.online .cover .mark, body.online .cover h1, body.online .cover .sub, body.online .cover .stamp, body.online .cover .quote { position: static; width: auto; margin: 14px 0; }
+body.online .cover h1 { font-size: 54px; }
+body.online .cover .bot-img { position: static; width: 160px; margin: 8px auto 0; display: block; }
+body.online .opener { padding: 28px 22px; margin: 40px 0 8px; border-radius: 14px; min-height: 0; break-before: auto; }
+body.online .opener .lab, body.online .opener .big, body.online .opener .what, body.online .opener .toc, body.online .opener .led, body.online .opener .face, body.online .opener .hz { position: static; width: auto; }
+body.online .opener .big { font-size: 40px !important; margin: 10px 0; }
+body.online .opener .led { height: 56px; display: block; }
+body.online .opener .face { width: 90px; float: right; }
+body.online .opener .what { font-size: 15px; margin: 10px 0; }
+body.online .opener .toc { font-size: 12px; margin-top: 14px; }
+body.online .opener .hz { display: none; }
+body.online .sics { grid-template-columns: 52px 1fr; gap: 12px; }
+body.online .sics .av { width: 52px; height: 52px; }
+body.online .sics .bub, body.online .pill .bd, body.online .soon .when, body.online .callout, body.online .legend { font-size: 15px; }
+body.online .pill { grid-template-columns: 44px 1fr; }
+body.online .spread.right, body.online .spread.left { grid-template-columns: 1fr; }
+body.online .spread figure { order: 2; max-width: 280px; margin: 8px auto 0; }
+body.online .strip { gap: 12px; }
+body.online .strip { grid-template-columns: repeat(2, 1fr); }
+body.online .verhist { columns: 1; }
+body.online .ver li { font-size: 14px; }
+body.online .refs li { font-size: 14px; }
+body.online .charsheet { grid-template-columns: 1fr; }
+body.online .toc-row { text-decoration: none; color: inherit; padding: 8px 0; grid-template-columns: 38px 1fr auto; border-bottom: 1px solid rgba(0,0,0,.08); }
+body.online .toc-row .t { font-size: 18px; }
+body.online .toc-row .t small { font-size: 12.5px; }
+body.online .toc-row .p { font-size: 18px; }
+body.online .legendbox { grid-template-columns: 1fr; }
+body.online .tbl { display: block; overflow-x: auto; }
+body.online .endpage { break-before: auto; }
+/* the thin bar at the top: back to the app / to the contents */
+.ol-bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: #0e1422; color: #fff; font: 700 13px/1 system-ui, sans-serif; }
+.ol-bar a { color: #ffb347; text-decoration: none; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.ol-bar .sp { flex: 1; }
+.ol-bar .ttl { opacity: .8; font-weight: 600; }
+@media (max-width: 560px) { body.online .page { padding: 14px 16px 56px; } body.online .cover h1 { font-size: 42px; } .ol-bar .ttl { display: none; } }
