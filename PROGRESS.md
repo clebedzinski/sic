@@ -3,23 +3,31 @@
 Owner: Corey Lebedzinski ("SicksStars"). Android app id `app.sic.claude` + the web edition on GitHub Pages (this repo).
 Read this first after any interruption. Newest notes are at the top; the long history (to 0.9.0) is further down.
 
-## 2026-12-13: recovery after the workspace reset
-The old workspace (dev0130: source, custom no-SDK toolchain, tests, signing key `apk/keys-claude`, cert sha256 6079e8de9f0554a5) was lost.
-Recovered:
-- `src/app/` = the APK's `assets/` from SIC-0.27.1.apk (Corey re-sent it): index.html (already patched; edit it directly now),
-  sic/*.js|css|webp|png, vendor/, manual/. This is now the source of truth for the app's web side.
-- `src/web/` = web-edition-only files from the published site.zip (icons, manifest.webmanifest, sic-pwa.js, sw.js template).
-- `tools/make_site.py` rebuilds the web edition exactly as before (verified: same files as the 0.27.1 site.zip; only sw.js order differs)
-  and writes site.zip (pushing site.zip publishes via .github/workflows/pages.yml).
-- `animations/` = Grok's clips (15 fps animated WebP, 472 files, ~520 MB, MANIFEST.md / manifest.json).
-  `tools/anim_build.py` -> `src/anim/` (animated AVIF with alpha, half size: standard 240x292, Stage 480x582, splash 586x1266;
-  loops loop, one-shots/ins/outs play once; loops get a -still.webp; index.json). Both editions get them at sic/anim/.
-Not recovered yet:
-- The Android (Java) layer: MainActivity, SicChrome (sic:* prompt bridge), Overlay/floating panel + Sics over apps (buddy.html/js,
-  overlay.html), Listen (speech), notifications/Notify, RestNote + RestAction (lock-screen rest countdown, 0.25.0), Shortcuts,
-  Health + HealthRead (Health Connect, 0.26.0), file chooser (*/*). Decompiling classes.dex with jadx was blocked by an automatic
-  safety check (waiting on Corey). The new APK must be built with a NEW key (GitHub Actions + Android SDK, key as a repo secret),
-  so it can't install over 0.27.1: back up in SIC first, then reinstall and restore.
+## START HERE after a workspace reset (how SIC is built now; nothing lives only in the workspace)
+1. `git clone https://github.com/clebedzinski/sic` (this repo: all source, tools, tests, notes). Grok's originals are in animations/.
+2. Web side = `src/app/` (edit directly; new modules get a <script> line before sic-manual.js in index.html). Clips = `src/anim/`
+   (from animations/ via `python3 tools/anim_build.py`, ~1 h on 2 cores; run a second worker with `--reverse`).
+3. Web edition: every push to main runs .github/workflows/pages.yml -> `python3 tools/make_site.py` -> GitHub Pages. Nothing to upload.
+4. Android: `android/` (Java recovered from the 0.27.1 APK with jadx, then fixed to compile with the real SDK; manifest template;
+   icon). Every push to main touching android/ or src/ runs .github/workflows/android.yml (javac + d8 + aapt2 + zipalign on GitHub's
+   Android SDK) -> unsigned APKs on the release `build-<version>`. Then `bash tools/release_apk.sh` signs them (APK Signature Scheme v2,
+   tools/apksign.py) and pushes them to the branch `apk`; .github/workflows/apk-release.yml checks them with Google's apksigner and puts
+   them on the release `v<version>` (Corey can download from https://github.com/clebedzinski/sic/releases).
+5. The signing key is NOT on GitHub (public repo): /mnt/user-data/outputs/sic-signing/sic-release.p12 + sic-release.pass (that folder
+   survives workspace resets). Cert SHA-256 f0f22765d22e288284c685e02bca03a026f7c3bdc8afdf59b1208e025beea43c. Never make a new key
+   without asking Corey: a new key means he has to install alongside and move his data again. (A backup copy to his Google Drive was
+   blocked by an automatic safety check on 2026-12-14; an empty Drive folder "SIC signing key (keep private)" exists for it.)
+6. From here (this proxy): no GitHub GraphQL, no Actions secrets/artifacts, no creating releases. REST reads + git push work; release
+   assets download with curl. clebedzinski.github.io itself isn't reachable; test the site locally (tests/*.js on :8123).
+7. App id is `com.sicksstars.sic` (label "SIC") since 0.28.0; the old `app.sic.claude` ("SIC (Claude)", old lost key) can't be updated.
+
+## 2026-12-13/14: recovery after the workspace reset
+The old workspace (dev0130: source, custom no-SDK toolchain c2d/axml/dalvik_sim, tests, signing key `apk/keys-claude`) was lost.
+Recovered: `src/app/` = the APK's assets from SIC-0.27.1.apk; `src/web/` = web-only files from the 0.27.1 site.zip; Java from classes.dex
+(jadx 1.5.1, Corey approved) -> `android/java`; the manifest read back with tools/axml_dump.py. Old tests are gone: tests/smoke_test.js
+and tests/v0280_test.js replace them for now. Java fixes needed for the real SDK: `throws Exception` on methods calling java.net/io
+(the old stubs had no checked exceptions), try/catch in two overrides (onActivityResult; SicChrome's image prompt now always confirms),
+RestNote.setTimeoutAfter (jadx lost a long: i*1000+4000).
 
 ## 0.28.0 (web edition first; APK waits on the Java recovery) Sics's clips
 - tools/anim_build.py: Grok's 472 clips -> src/anim/ (animated AVIF + alpha via ffmpeg libaom crf 40, ~1/15 of the WebP size; ~50 MB total;
