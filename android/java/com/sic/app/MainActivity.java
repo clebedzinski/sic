@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(keyEvent);
     }
 
-    void finishSave(Intent intent) {
+    void finishSave(Intent intent) throws Exception {
         Uri data;
         String str = SicChrome.saveText;
         SicChrome.saveText = null;
@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
         Uri data;
         super.onActivityResult(i, i2, intent);
         if (i == 8 && i2 == -1) {
-            finishSave(intent);
+            try { finishSave(intent); } catch (Exception sicIgnored) { }   // (an override can't pass it on)
         }
         if (i == 9) {
             if (i2 != -1 || intent == null || intent.getData() == null) {

@@ -29,7 +29,7 @@ final class Saver implements Callable {
     }
 
     @Override // java.util.concurrent.Callable
-    public Object call() {
+    public Object call() throws Exception {
         if (this.inner) {
             work();
             return null;
@@ -47,7 +47,7 @@ final class Saver implements Callable {
         return null;
     }
 
-    void work() {
+    void work() throws Exception {
         Uri parse = Uri.parse(this.uri);
         if (this.op == 2) {
             this.cr.takePersistableUriPermission(parse, 3);

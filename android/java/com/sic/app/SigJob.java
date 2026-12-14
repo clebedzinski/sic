@@ -26,7 +26,7 @@ final class SigJob implements Callable {
     }
 
     @Override // java.util.concurrent.Callable
-    public Object call() {
+    public Object call() throws Exception {
         if (this.inner) {
             this.core.run(this);
             return null;

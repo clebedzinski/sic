@@ -13,7 +13,7 @@ final class Share {
     Share() {
     }
 
-    static String image(Activity activity, String str) {
+    static String image(Activity activity, String str) throws Exception {
         OutputStream openOutputStream;
         if (Build.VERSION.SDK_INT < 29) {
             return "old";

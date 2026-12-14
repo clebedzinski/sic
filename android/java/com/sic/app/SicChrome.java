@@ -83,7 +83,7 @@ class SicChrome extends WebChromeClient {
             return true;
         }
         if (substring.equals("shareimg")) {
-            jsPromptResult.confirm(Share.image(this.host, str3));
+            String sicImg = ""; try { sicImg = Share.image(this.host, str3); } catch (Exception sicE) { sicImg = ""; } jsPromptResult.confirm(sicImg);   // (the page's prompt always gets an answer)
             return true;
         }
         if (substring.equals("shortcuts")) {

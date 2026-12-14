@@ -19,7 +19,7 @@ final class Quiet implements Callable {
     }
 
     @Override // java.util.concurrent.Callable
-    public Object call() {
+    public Object call() throws Exception {
         if (this.target instanceof Socket) {
             ((Socket) this.target).close();
             return null;

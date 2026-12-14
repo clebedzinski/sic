@@ -56,7 +56,7 @@ final class SigCore {
         return (str.startsWith("lo") || str.contains("rmnet") || str.startsWith("v4-") || str.startsWith("ccmni") || str.startsWith("pdp") || str.startsWith("ppp") || str.startsWith("tun") || str.startsWith("dummy") || str.startsWith("clat")) ? false : true;
     }
 
-    static String line(BufferedReader bufferedReader) {
+    static String line(BufferedReader bufferedReader) throws Exception {
         int i;
         StringBuilder sb = new StringBuilder();
         int read = bufferedReader.read();
@@ -83,17 +83,17 @@ final class SigCore {
         return str.startsWith("172.") && (indexOf = str.indexOf(46, 4)) >= 0 && (parseInt = Integer.parseInt(str.substring(4, indexOf))) >= 16 && parseInt <= 31;
     }
 
-    static BufferedReader reader(Socket socket) {
+    static BufferedReader reader(Socket socket) throws Exception {
         return new BufferedReader(new InputStreamReader(socket.getInputStream(), "UTF-8"));
     }
 
-    static void write(Socket socket, String str) {
+    static void write(Socket socket, String str) throws Exception {
         OutputStream outputStream = socket.getOutputStream();
         outputStream.write(str.concat("\n").getBytes("UTF-8"));
         outputStream.flush();
     }
 
-    void accept(String str) {
+    void accept(String str) throws Exception {
         ServerSocket serverSocket = new ServerSocket();
         this.servers.add(serverSocket);
         serverSocket.setReuseAddress(true);
@@ -124,7 +124,7 @@ final class SigCore {
         return this.addrOut;
     }
 
-    void addrsRun() {
+    void addrsRun() throws Exception {
         StringBuilder sb = new StringBuilder();
         Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
         while (networkInterfaces != null && networkInterfaces.hasMoreElements()) {
@@ -192,7 +192,7 @@ final class SigCore {
         return "ok";
     }
 
-    void hostLink(SigJob sigJob, BufferedReader bufferedReader, String str, String str2) {
+    void hostLink(SigJob sigJob, BufferedReader bufferedReader, String str, String str2) throws Exception {
         Socket socket = sigJob.sock;
         if (this.offer.length() == 0) {
             write(socket, "SIC1\tNO\tnotready");
@@ -265,7 +265,7 @@ final class SigCore {
         }
     }
 
-    void probe(SigJob sigJob) {
+    void probe(SigJob sigJob) throws Exception {
         Socket socket = new Socket();
         sigJob.sock = socket;
         socket.connect(new InetSocketAddress(sigJob.a, this.port), 300);
@@ -285,7 +285,7 @@ final class SigCore {
         this.events.add(str);
     }
 
-    void run(SigJob sigJob) {
+    void run(SigJob sigJob) throws Exception {
         int i = sigJob.op;
         if (i == 1) {
             accept(sigJob.a);
@@ -312,7 +312,7 @@ final class SigCore {
         }
     }
 
-    void runGuest(SigJob sigJob) {
+    void runGuest(SigJob sigJob) throws Exception {
         Socket socket = new Socket();
         sigJob.sock = socket;
         this.gsock = socket;
@@ -343,7 +343,7 @@ final class SigCore {
         return "ok";
     }
 
-    void serve(SigJob sigJob) {
+    void serve(SigJob sigJob) throws Exception {
         Socket socket = sigJob.sock;
         socket.setSoTimeout(4000);
         socket.setTcpNoDelay(true);
@@ -393,7 +393,7 @@ final class SigCore {
         return "ok";
     }
 
-    void sweep(String str, int i) {
+    void sweep(String str, int i) throws Exception {
         ExecutorService newFixedThreadPool = Executors.newFixedThreadPool(40);
         ArrayList arrayList = new ArrayList();
         for (int i2 = 1; i2 < 255; i2++) {
@@ -406,7 +406,7 @@ final class SigCore {
         put("done\t" + str);
     }
 
-    String waitAnswer(int i) {
+    String waitAnswer(int i) throws Exception {
         String str;
         String str2 = i + "\t";
         do {
