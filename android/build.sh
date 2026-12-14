@@ -22,9 +22,13 @@ mkdir -p build/stage/assets/sic/anim && cp -a src/anim/. build/stage/assets/sic/
 # code
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLAT" -classpath "$PLAT" -d build/classes $(find android/java -name '*.java') 2>&1 | grep -v "^warning\|bootstrap class path\|^1 warning\|^[0-9]* warnings" || true
 [ -n "$(find build/classes -name '*.class')" ] || { echo "javac failed"; exit 1; }
-"$BT/d8" --release --min-api 24 --lib "$PLAT" --output build/dex $(find build/classes -name '*.class')
+echo "d8..."
+find build/classes -name '*.class' > build/classes.txt
+"$BT/d8" --release --min-api 24 --lib "$PLAT" --output build/dex @build/classes.txt || { echo "d8 failed ($?)"; exit 1; }
+ls -la build/dex
+echo "aapt2..."
 # resources
-"$BT/aapt2" compile --dir android/res -o build/res.zip
+"$BT/aapt2" compile --dir android/res -o build/res.zip || { echo "aapt2 compile failed"; exit 1; }
 for T in 34 28; do
   NAME="SIC-$VER$([ $T = 28 ] && echo -compat)"
   sed -e "s/@PACKAGE@/$PKG/" -e "s/@LABEL@/$LABEL/" -e "s/@VERSION_CODE@/$CODE/" -e "s/@VERSION_NAME@/$VER/" -e "s/@TARGET@/$T/" android/AndroidManifest.xml > build/AndroidManifest.xml
