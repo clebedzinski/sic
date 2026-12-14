@@ -30,7 +30,7 @@ echo "aapt2..."
 # resources
 "$BT/aapt2" compile --dir android/res -o build/res.zip || { echo "aapt2 compile failed"; exit 1; }
 for T in 34 28; do
-  NAME="SIC-$VER$([ $T = 28 ] && echo -compat)"
+  NAME="SIC-$VER"; if [ "$T" = 28 ]; then NAME="SIC-$VER-compat"; fi
   sed -e "s/@PACKAGE@/$PKG/" -e "s/@LABEL@/$LABEL/" -e "s/@VERSION_CODE@/$CODE/" -e "s/@VERSION_NAME@/$VER/" -e "s/@TARGET@/$T/" android/AndroidManifest.xml > build/AndroidManifest.xml
   "$BT/aapt2" link -o build/base.apk -I "$PLAT" --manifest build/AndroidManifest.xml build/res.zip \
      --min-sdk-version 24 --target-sdk-version $T --version-code $CODE --version-name "$VER"
