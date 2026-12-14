@@ -1,0 +1,47 @@
+# Builds SIC's APKs with the Android SDK on GitHub's machines (nothing custom to lose), unsigned and zip-aligned,
+# and puts them on the release "build-<version>". They're signed afterwards with SIC's key, which is kept off this
+# public repo (tools/apksign.py), and the signed ones go on the release "v<version>".
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "src/app/**", "src/anim/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK pieces
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" || true
+          if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ]; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null; fi
+      - name: Build
+        run: bash android/build.sh
+      - name: Check
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          for f in out/apk/*.apk; do "$BT/aapt2" dump badging "$f" | head -4; "$BT/zipalign" -c -p 4 "$f" && echo "aligned: $f"; done
+      - name: Put them on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(grep -o "SIC.version = '[0-9.]*'" src/app/sic/sic-core.js | grep -o "[0-9][0-9.]*[0-9]")"
+          TAG="build-$VER"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --prerelease --title "SIC $VER (unsigned build)" --notes "Unsigned, zip-aligned APKs from commit ${GITHUB_SHA}. The signed ones are on v$VER."
+          gh release upload "$TAG" out/apk/*.apk --clobber
+          echo "${GITHUB_SHA}" > built-from.txt && gh release upload "$TAG" built-from.txt --clobber

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SIC's Android manifest. Read back from the 0.27.1 APK (tools/axml_dump.py) after the workspace reset; built by android/build.sh.
+     @PACKAGE@ @LABEL@ @VERSION_CODE@ @VERSION_NAME@ @TARGET@ are filled in by the build. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="@PACKAGE@"
+    android:versionCode="@VERSION_CODE@" android:versionName="@VERSION_NAME@">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="@TARGET@" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <uses-permission android:name="android.permission.health.READ_STEPS" />
+  <uses-permission android:name="android.permission.health.READ_SLEEP" />
+  <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+  <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+  <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+  <queries>
+    <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    <intent><action android:name="android.speech.RecognitionService" /></intent>
+  </queries>
+  <application android:theme="@android:style/Theme.Black.NoTitleBar" android:label="@LABEL@" android:icon="@mipmap/ic_launcher"
+      android:allowBackup="true" android:hardwareAccelerated="true">
+    <activity android:name="com.sic.app.MainActivity" android:exported="true"
+        android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|layoutDirection|colorMode|fontScale"
+        android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity-alias android:name="com.sic.app.HealthRationale" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+        android:exported="true" android:targetActivity="com.sic.app.MainActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+        <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+      </intent-filter>
+    </activity-alias>
+    <receiver android:name="com.sic.app.NotifyReceiver" android:exported="false" />
+    <receiver android:name="com.sic.app.RestAction" android:exported="false" />
+    <receiver android:name="com.sic.app.BootReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>
