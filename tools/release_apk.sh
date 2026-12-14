@@ -12,7 +12,7 @@ KEY="${SIC_KEY_DIR:-/mnt/user-data/outputs/sic-signing}"
 [ -f "$KEY/sic-release.p12" ] || { echo "No signing key in $KEY. Stop: don't make a new one without asking Corey (a new key means reinstalling)."; exit 1; }
 VER="$(grep -o "SIC.version = '[0-9.]*'" src/app/sic/sic-core.js | grep -o "[0-9][0-9.]*[0-9]")"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-SHA="$(git rev-parse HEAD)"
+SHA="$(git log -1 --format=%H -- android src .github/workflows/android.yml)"   # (the last commit that changes the APK)
 BUILT="$(curl -sSL "$(gh api "repos/clebedzinski/sic/releases/tags/build-$VER" --jq '.assets[]|select(.name=="built-from.txt")|.browser_download_url')" || true)"
 [ "$BUILT" = "$SHA" ] || { echo "build-$VER was made from ${BUILT:-nothing}, not $SHA. Wait for the Build APK workflow (gh run list --workflow android.yml)."; exit 1; }
 for n in "SIC-$VER" "SIC-$VER-compat"; do
