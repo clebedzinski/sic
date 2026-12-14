@@ -1,0 +1,34 @@
+# Signed APKs arrive on the branch "apk" (pushed from outside: the key isn't on GitHub). This checks them with Google's
+# apksigner (the same check a phone does) and, if they pass, puts them on the release "v<version>" for download.
+name: Release signed APK
+
+on:
+  push:
+    branches: [apk]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apk
+      - name: Check the signatures (apksigner)
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          for f in *.apk; do
+            echo "== $f"; "$BT/apksigner" verify --verbose --print-certs "$f" | grep -E "Verified|Signer #1 certificate SHA-256|Number of signers|WARNING" ;
+            "$BT/apksigner" verify "$f"
+            "$BT/aapt2" dump badging "$f" | head -1
+          done
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(cat version.txt)"; TAG="v$VER"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --target main --title "SIC $VER" --notes-file notes.md
+          gh release upload "$TAG" *.apk --clobber
