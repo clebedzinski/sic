@@ -30,6 +30,11 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" || true
           if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ]; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null; fi
+      - name: Keep a copy of android.jar (to compile against when checking code outside Actions)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view sdk-android-34 > /dev/null 2>&1 || { gh release create sdk-android-34 --prerelease --title "android.jar (API 34), to compile against" --notes "From the Android SDK on GitHub's runner. Only for compiling; not part of SIC."; gh release upload sdk-android-34 "$ANDROID_HOME/platforms/android-34/android.jar"; }
       - name: Build
         run: bash android/build.sh
       - name: Check

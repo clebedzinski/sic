@@ -62,7 +62,7 @@ public class RestNote {
             builder.setChronometerCountDown(true);
         }
         if (Build.VERSION.SDK_INT >= 26) {
-            builder.setTimeoutAfter(r0 + 4000);
+            builder.setTimeoutAfter(((long) i) * 1000L + 4000L);
         }
         builder.setVisibility(1);
         Intent launchIntentForPackage = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
