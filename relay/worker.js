@@ -225,7 +225,7 @@ export default {
     if (request.method !== 'POST') return json({ error: { message: 'Sics relay: POST only. Open /test to check the connection to Google.' } }, 405);
     const app = request.headers.get('X-SIC-App') || '';
     const id = (request.headers.get('X-SIC-Install') || '').slice(0, 40);
-    if (!/^SIC\//.test(app) || !/^[a-z0-9]{16,40}$/.test(id)) return json({ error: { message: 'Not a SIC request.' } }, 403);
+    if (!/^(SIC|BELLHOLLOW)\//.test(app) || !/^[a-z0-9]{16,40}$/.test(id)) return json({ error: { message: 'Not a SIC request.' } }, 403);
     if (path === '/tts') return tts(request, env, id);
     if (!env.GEMINI_API_KEY) return json({ error: { message: 'The relay has no GEMINI_API_KEY secret.' } }, 500);
 
